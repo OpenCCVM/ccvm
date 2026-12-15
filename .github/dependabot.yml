@@ -11,7 +11,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
-      day: monday # lands alongside the weekly flake-update PR
+      day: tuesday # lands the day after the Monday flake-update PR
+      time: '09:00'
+      timezone: 'America/Chicago'
     # Supply-chain hardening: don't adopt a brand-new release the instant it lands (the window
     # where a compromised/yanked release is most likely still live). Applies to version updates
     # only — GHSA-driven security updates still open immediately.
