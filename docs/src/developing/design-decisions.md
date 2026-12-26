@@ -84,25 +84,30 @@ substituter). 9p copy ran **slower than downloading** (<1 MiB/s vs. network), an
 *entire* host store to the agent. The guest always boots off the self-contained squashfs store; the
 host store is never the guest's boot store.
 
-## `claude-code` comes from a community flake; nixpkgs is pinned stable
+## `claude-code` comes from numtide's llm-agents.nix; nixpkgs is pinned stable
 
 nixpkgs is pinned to the **stable release (`nixos-26.05`)**, not `nixos-unstable`. The old reason for
-unstable — tracking a fast-moving `claude-code` — no longer applies: `claude-code` now comes from the
-**community `github:ryoppippi/nix-claude-code` flake** (input `claude-code`, `follows` our nixpkgs).
-Its `overlays.default` sets `pkgs.claude-code`, so every existing `pkgs.claude-code` reference
-(`lib/defaults.nix`, `guest/default.nix`) transparently picks up the community build, kept current
-independent of the nixpkgs channel.
+unstable — tracking a fast-moving `claude-code` — no longer applies: `claude-code` now comes from
+**numtide's `github:numtide/llm-agents.nix`** (input `llm-agents`, `follows` our nixpkgs), kept
+current independent of the nixpkgs channel. Its `overlays.shared-nixpkgs` builds its packages
+against the nixpkgs it's applied to, under `pkgs.llm-agents`, so `lib/defaults.nix` and
+`guest/default.nix` name `pkgs.llm-agents.claude-code`. Naming it there, rather than aliasing it to
+`pkgs.claude-code`, means a pkgs without the overlay fails to evaluate instead of quietly falling
+back to nixpkgs' own, older `claude-code`.
 
 **It only reaches a home-manager consumer because `modules/home-manager.nix` closes over the
-`claude-code` input and applies the overlay to the consumer's own `pkgs`** (`pkgs.extend`) — a
+`llm-agents` input and applies the overlay to the consumer's own `pkgs`** (`pkgs.extend`) — a
 downstream flake has no view of our inputs otherwise; keep that wiring.
 
-The package is **unfree**, so a *consuming* config must allow it: the README home-manager example's
-`allowUnfreePredicate` does this, and the entry that works in a real build is **`claude-code`**
-(verified on a real home-manager activation — `claude` alone is rejected; do not "simplify" it to
-`claude`). ccvm's own standalone `pkgsFor` sets a blanket `allowUnfree = true`, so `nix run` / the
-flake needs nothing extra. Its FOD downloads the prebuilt binary from `storage.googleapis.com` (see
-the [hardened-egress note](build-test-debug.md#rebuilding-the-guest-from-inside-a-hardened-egress-ccvm-needs-storagegoogleapiscom)).
+numtide follows nixpkgs-unstable and warns that a stable nixpkgs may eventually break its packages.
+The weekly flake-update PR runs `nix flake check` against the pinned nixpkgs before anyone merges
+it, so a break shows up there; claude-code itself is a prebuilt binary that only needs wrapping.
+
+The package is labelled **unfree**, but llm-agents.nix marks its license as free to evaluate, so
+neither ccvm's own `pkgsFor` nor a consuming config needs `allowUnfree` or an
+`allowUnfreePredicate` entry for it. Its FOD downloads the prebuilt binary from
+`storage.googleapis.com` (see the
+[hardened-egress note](build-test-debug.md#rebuilding-the-guest-from-inside-a-hardened-egress-ccvm-needs-storagegoogleapiscom)).
 
 ## No published binary cache (first-run stays a local build)
 

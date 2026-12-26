@@ -169,7 +169,7 @@ in
     };
     claudePackage = lib.mkOption {
       type = lib.types.nullOr lib.types.package;
-      default = pkgs.claude-code;
+      default = pkgs.llm-agents.claude-code;
       description = "claude-code package to install in the guest (null omits it, for boot tests).";
     };
     extraPackages = lib.mkOption {
@@ -508,8 +508,8 @@ in
 
     ##########################################################################
     # Packages: a sensible base toolchain + claude-code + user extras.
-    # nodejs is intentionally omitted: the nixpkgs claude-code wraps its own
-    # node runtime, so adding it here would double-include it.
+    # nodejs is intentionally omitted: claude-code is a self-contained binary
+    # with its own runtime, so it needs none.
     ##########################################################################
     environment.systemPackages =
       (with pkgs; [

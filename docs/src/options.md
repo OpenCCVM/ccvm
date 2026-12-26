@@ -190,8 +190,8 @@ list). Build-time.
 
 ### `package`
 
-The `claude-code` package to run in the VM. Default: `pkgs.claude-code` (the community
-nix-claude-code build). Type: package. Build-time.
+The `claude-code` package to run in the VM. Default: `pkgs.llm-agents.claude-code` (numtide's
+llm-agents.nix build). Type: package. Build-time.
 
 ### `extraGuestModules`
 

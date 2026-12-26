@@ -11,7 +11,7 @@
 # VALUES (and only a one-line reminder of what each is) here.
 { pkgs }:
 {
-  package = pkgs.claude-code; # the claude-code package to run inside the VM (unfree)
+  package = pkgs.llm-agents.claude-code; # the claude-code package to run inside the VM (unfree)
   writableCwd = true; # true = host CWD writable, edits land live (rw, native); false = read-only, ephemeral overlay
   memory = 4096; # guest RAM in MiB (runtime QEMU arg; CCVM_MEMORY overrides per run)
   cores = 4; # guest vCPUs

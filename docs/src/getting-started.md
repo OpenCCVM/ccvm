@@ -91,11 +91,11 @@ In `yourConfigRepo/flake.nix` (replace every `yourUsername`):
       url = "github:openccvm/ccvm";
       inputs = {
         nixpkgs.follows = "nixpkgs";
-        claude-code.follows = "claude-code";
+        llm-agents.follows = "llm-agents";
       };
     };
-    claude-code = {
-      url = "github:ryoppippi/nix-claude-code";
+    llm-agents = {
+      url = "github:numtide/llm-agents.nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     home-manager = {
@@ -107,7 +107,7 @@ In `yourConfigRepo/flake.nix` (replace every `yourUsername`):
     {
       nixpkgs,
       ccvm,
-      claude-code,
+      llm-agents,
       home-manager,
       ...
     }:
@@ -115,7 +115,7 @@ In `yourConfigRepo/flake.nix` (replace every `yourUsername`):
       system = "x86_64-linux";
       pkgs = import nixpkgs {
         inherit system;
-        overlays = [ claude-code.overlays.default ];
+        overlays = [ llm-agents.overlays.shared-nixpkgs ];
       };
     in
     {

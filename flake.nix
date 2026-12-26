@@ -8,16 +8,16 @@
 
   inputs = {
     # Pinned to the STABLE release: the guest closure no longer needs unstable to track
-    # claude-code (that now comes from the claude-code input below), so we trade churn for
+    # claude-code (that now comes from the llm-agents input below), so we trade churn for
     # the reproducibility/stability of a release channel.
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
 
-    # claude-code: the community nix-claude-code flake, which packages the latest claude-code
-    # independently of the nixpkgs channel and stays current. Its `overlays.default` sets
-    # `pkgs.claude-code`, so every existing `pkgs.claude-code` reference picks it up. Follows
-    # our nixpkgs so it adds no second nixpkgs to the closure.
-    claude-code = {
-      url = "github:ryoppippi/nix-claude-code";
+    # llm-agents: numtide's llm-agents.nix, which packages the latest claude-code independently
+    # of the nixpkgs channel and stays current. Its `overlays.shared-nixpkgs` builds it against
+    # the nixpkgs it's applied to, as `pkgs.llm-agents.claude-code`. Follows our nixpkgs so it
+    # adds no second nixpkgs to the closure.
+    llm-agents = {
+      url = "github:numtide/llm-agents.nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -31,7 +31,7 @@
     {
       self,
       nixpkgs,
-      claude-code,
+      llm-agents,
       treefmt-nix,
     }:
     let
@@ -45,9 +45,8 @@
         system:
         import nixpkgs {
           inherit system;
-          config.allowUnfree = true; # claude-code is unfree
-          # `pkgs.claude-code` -> the community nix-claude-code build (latest, follows our nixpkgs).
-          overlays = [ claude-code.overlays.default ];
+          # `pkgs.llm-agents.claude-code` -> numtide's build (latest, against our nixpkgs).
+          overlays = [ llm-agents.overlays.shared-nixpkgs ];
         };
 
       # Default-config ccvm build products for each system (wrapper + guest artifacts).
@@ -169,9 +168,9 @@
       # `packages.default`), so the conventional name buys nothing here, while the named output is
       # self-documenting at the consumer's call site. ccvm is unpublished, so there are no
       # consumers of a `default` output to keep working.
-      # Passed the claude-code input so the module can apply its overlay to the consumer's own
+      # Passed the llm-agents input so the module can apply its overlay to the consumer's own
       # pkgs (a home-manager user's nixpkgs has no view of our inputs otherwise) — keeping the
-      # standalone and home-manager paths on the same community claude-code build.
-      homeModules.ccvm = import ./modules/home-manager.nix { inherit claude-code; };
+      # standalone and home-manager paths on the same claude-code build.
+      homeModules.ccvm = import ./modules/home-manager.nix { inherit llm-agents; };
     };
 }

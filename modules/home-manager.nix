@@ -9,10 +9,10 @@
 # it into the wrapper. Changing memory/cores is cheap (runtime QEMU args); changing
 # package/extraPackages/nix.enable rebuilds the guest closure.
 #
-# Exposed from the flake as `import ./modules/home-manager.nix { inherit claude-code; }`, so it
-# closes over the community nix-claude-code flake — a consumer's nixpkgs has no view of our
-# inputs, so we apply claude-code's overlay to *their* pkgs to land the same `pkgs.claude-code`.
-{ claude-code }:
+# Exposed from the flake as `import ./modules/home-manager.nix { inherit llm-agents; }`, so it
+# closes over numtide's llm-agents.nix — a consumer's nixpkgs has no view of our inputs, so we
+# apply its overlay to *their* pkgs to land the same `pkgs.llm-agents.claude-code`.
+{ llm-agents }:
 {
   config,
   lib,
@@ -21,9 +21,9 @@
 }:
 let
   cfg = config.programs.ccvm;
-  # The consumer's pkgs with the community claude-code overlay applied, so `package` (and the
-  # guest's `pkgs.claude-code`) resolve to the same build the standalone flake uses.
-  pkgs' = pkgs.extend claude-code.overlays.default;
+  # The consumer's pkgs with llm-agents' overlay applied, so `package` (and the guest's
+  # `claudePackage`) resolve to the same build the standalone flake uses.
+  pkgs' = pkgs.extend llm-agents.overlays.shared-nixpkgs;
   mkCcvm = import ../lib/mkccvm.nix { pkgs = pkgs'; };
   # Option defaults come from the SAME source mkccvm.nix uses, so a default can't drift
   # between the two. Only the user-facing descriptions live here.
@@ -70,7 +70,7 @@ in
     package = lib.mkOption {
       type = lib.types.package;
       default = defaults.package;
-      defaultText = lib.literalExpression "pkgs.claude-code";
+      defaultText = lib.literalExpression "pkgs.llm-agents.claude-code";
       description = "The claude-code package to run inside the VM (unfree; override/pin as you like).";
     };
 
