@@ -148,6 +148,22 @@ in
         touch "$out"
       '';
 
+  # The update workflow's scripts against a stand-in for GitHub and llm-agents.nix: what each target
+  # is due, the pull requests and their landing, and the attacks the guard turns down. See
+  # tests/workflow.py.
+  workflow =
+    pkgs.runCommand "ccvm-workflow-tests"
+      {
+        nativeBuildInputs = [
+          pkgs.jq
+          pkgs.python3
+        ];
+      }
+      ''
+        python3 -I ${./workflow.py} ${../.}
+        touch "$out"
+      '';
+
   # Image-paste bridge: assert the IMAGE-ONLY guarantee against the real reader extracted from
   # the wrapper source (no VM, no socat). See tests/clipboard.sh.
   clipboard =

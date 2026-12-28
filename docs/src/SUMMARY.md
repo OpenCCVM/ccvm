@@ -27,6 +27,7 @@
 - [Build / test / debug](developing/build-test-debug.md)
 - [Deliberate defaults](developing/defaults.md)
 - [Design decisions](developing/design-decisions.md)
+- [Automatic updates](developing/updates.md)
 - [Gotchas](developing/gotchas.md)
 - [Conventions](developing/conventions.md)
 - [Contributing](developing/contributing.md)

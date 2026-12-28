@@ -77,7 +77,9 @@ fixed-output derivation downloads from `storage.googleapis.com`. That host is NO
 ## Full-boot smoke test
 
 `bash tests/boot.sh` (defaults to `CCVM_ACCEL=tcg CCVM_MACHINE=q35`) boots a stub-`claude` VM and
-asserts argv-reaches-claude and overlay vs. rw file visibility.
+asserts argv-reaches-claude and overlay vs. rw file visibility. CI runs it with `CCVM_ACCEL=kvm
+CCVM_MACHINE=microvm` in `check.yml`'s `boot` job, on every PR and before every
+[automatic update](updates.md) lands.
 
 **Boot-testing without working KVM:** force software emulation with `CCVM_ACCEL=tcg
 CCVM_MACHINE=q35 ccvm` (slow but correct).

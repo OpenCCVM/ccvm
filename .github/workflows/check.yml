@@ -1,0 +1,126 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Jaxxen
+
+name: check
+
+# Every check, and the only review an automatic update gets before update.yml lands it. `flake` is
+# what ./ci.sh runs locally: formatting, lints, the guest image, the wrapper and the host-side
+# guarantee tests (`nix flake check`). `boot` boots real VMs under KVM through tests/boot.sh, `run`
+# starts ccvm the way a user does, and `update` drives update.sh and the guard against GitHub.
+# `check` passes only if all of them did: it's the status main's ruleset requires.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+permissions: {}
+jobs:
+  flake:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: format check (treefmt)
+        # Fast-fail on unformatted files (nixfmt + shfmt) before the heavy build. `nix flake
+        # check` also enforces this via checks.formatting; this step just surfaces it sooner.
+        run: nix fmt -- --ci
+      - name: lint (statix + deadnix + shellcheck + ruff + actionlint + zizmor)
+        run: |
+          nix run --inputs-from . nixpkgs#statix -- check .
+          nix run --inputs-from . nixpkgs#deadnix -- --fail .
+          nix run --inputs-from . nixpkgs#shellcheck -- ci.sh update.sh .github/*.sh tests/update.sh
+          nix run --inputs-from . nixpkgs#ruff -- format --check tests/workflow.py
+          nix run --inputs-from . nixpkgs#ruff -- check tests/workflow.py
+          nix shell --inputs-from . nixpkgs#actionlint nixpkgs#shellcheck --command actionlint
+          nix run --inputs-from . nixpkgs#zizmor -- --offline .github/workflows
+      - name: secrets in the git history (gitleaks)
+        run: nix run --inputs-from . nixpkgs#gitleaks -- git --redact --no-banner .
+      - name: nix flake check
+        run: nix flake check -L --show-trace --keep-going
+      - name: build the guest system closure (dry-run)
+        # Not realized by `nix flake check` (which builds the squashfs store + wrapper); this
+        # confirms the full guest toplevel evaluates and its closure is buildable.
+        run: |
+          nix build .#guest-toplevel \
+            --dry-run \
+            --show-trace
+  boot: # x86_64 only, where GitHub's runners have KVM
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: boot test (tests/boot.sh, under KVM)
+        run: |
+          [ -w /dev/kvm ] || { echo "::error::this machine has no usable KVM"; exit 1; }
+          CCVM_ACCEL=kvm CCVM_MACHINE=microvm bash tests/boot.sh
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: nix run
+        # The real package with its defaults, booting the real guest, for a user with an empty home;
+        # claude prints its version without an account, so this needs nothing a user wouldn't have
+        run: |
+          [ -w /dev/kvm ] || { echo "::error::this machine has no usable KVM"; exit 1; }
+          version=$(HOME=$(mktemp -d) nix run . -- --version)
+          echo "$version"
+          grep -Eq '[0-9]+\.[0-9]+\.[0-9]+ \(Claude Code\)' <<<"$version"
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: update script and guard (against GitHub)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./tests/update.sh
+  check:
+    needs: [flake, boot, run, update]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: every check passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            [ "$result" = success ] || { echo "::error::Not every check passed: $RESULTS"; exit 1; }
+          done

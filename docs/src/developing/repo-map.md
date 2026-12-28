@@ -16,4 +16,5 @@
 | `guest/sshd.nix` | Hardened sshd: key-only, no root, single `ForceCommand`. |
 | `modules/home-manager.nix` | `programs.ccvm.*` options → installs the command. |
 | `docs/` | This mdBook site (`book.toml`, `src/`). Built by `packages.docs`, gated by `checks.docs`. |
-| `tests/` | `host.sh` (CI host-side guarantees via the `CCVM_DRYRUN` hook), `boot.sh`+`stub-claude.sh`+`boot.nix` (local full-boot smoke test), `clipboard.sh` (image-only bridge), `egress.sh`, `default.nix` (wires the checks into `nix flake check`). |
+| `tests/` | `host.sh` (CI host-side guarantees via the `CCVM_DRYRUN` hook), `boot.sh`+`stub-claude.sh`+`boot.nix` (full-boot smoke test; CI runs it under KVM), `update.sh` (the updater against GitHub), `workflow.py` (the update workflow's scripts against a stand-in for GitHub), `clipboard.sh` (image-only bridge), `egress.sh`, `default.nix` (wires the checks into `nix flake check`). |
+| `update.sh`, `.github/*.sh` | The [automatic updates](updates.md) of `flake.lock`, run by `.github/workflows/update.yml`. |

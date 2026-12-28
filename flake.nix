@@ -10,7 +10,7 @@
     # Pinned to the STABLE release: the guest closure no longer needs unstable to track
     # claude-code (that now comes from the llm-agents input below), so we trade churn for
     # the reproducibility/stability of a release channel.
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
 
     # llm-agents: numtide's llm-agents.nix, which packages the latest claude-code independently
     # of the nixpkgs channel and stays current. Its `overlays.shared-nixpkgs` builds it against

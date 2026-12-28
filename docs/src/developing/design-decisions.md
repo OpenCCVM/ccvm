@@ -86,7 +86,7 @@ host store is never the guest's boot store.
 
 ## `claude-code` comes from numtide's llm-agents.nix; nixpkgs is pinned stable
 
-nixpkgs is pinned to the **stable release (`nixos-26.05`)**, not `nixos-unstable`. The old reason for
+nixpkgs is pinned to the **stable release (`nixos-26.11`)**, not `nixos-unstable`. The old reason for
 unstable — tracking a fast-moving `claude-code` — no longer applies: `claude-code` now comes from
 **numtide's `github:numtide/llm-agents.nix`** (input `llm-agents`, `follows` our nixpkgs), kept
 current independent of the nixpkgs channel. Its `overlays.shared-nixpkgs` builds its packages
@@ -100,8 +100,10 @@ back to nixpkgs' own, older `claude-code`.
 downstream flake has no view of our inputs otherwise; keep that wiring.
 
 numtide follows nixpkgs-unstable and warns that a stable nixpkgs may eventually break its packages.
-The weekly flake-update PR runs `nix flake check` against the pinned nixpkgs before anyone merges
-it, so a break shows up there; claude-code itself is a prebuilt binary that only needs wrapping.
+An llm-agents update lands only after `check.yml` passes on it — `nix flake check` against the
+pinned nixpkgs, the full-boot test and a plain `nix run` — so a break holds the update back instead
+of reaching `main` ([automatic updates](updates.md)); claude-code itself is a prebuilt binary that
+only needs wrapping.
 
 The package is labelled **unfree**, but llm-agents.nix marks its license as free to evaluate, so
 neither ccvm's own `pkgsFor` nor a consuming config needs `allowUnfree` or an

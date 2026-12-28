@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Jaxxen
+
+line-length = 120
+
+[lint]
+select = ["B", "E", "F", "I", "UP"]

@@ -18,12 +18,9 @@ on:
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
-# Least privilege: read the repo, write the Pages artifact + deployment, mint the OIDC token
-# `deploy-pages` needs.
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+# Least privilege: no workflow-wide token; build reads the repo, and only deploy can write the
+# Pages deployment and mint the OIDC token `deploy-pages` needs.
+permissions: {}
 
 # Only one Pages deploy at a time; a newer push supersedes an in-flight one.
 concurrency:
@@ -33,8 +30,12 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
       - name: build docs site
         run: nix build .#docs -L
@@ -50,6 +51,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -27,11 +27,11 @@ A behaviour change is done when:
    docs (failing on dead internal links), and runs the host-side guarantee tests (secret hygiene,
    config staging, verbatim argv, mode selection). CI runs this on every PR, against both the
    pinned nixpkgs and [`nixos-unstable`](gotchas.md#consumer-nixpkgs).
-2. **`bash tests/boot.sh` passes on a Nix+KVM box** — *if* you touched the guest, wrapper, or boot
-   path. It boots a stub-`claude` VM and asserts the things that need a real guest (argv reaches
-   claude, rw vs. overlay file visibility, egress, the encrypted disk). This is **not** in CI yet
-   (it needs a KVM runner), so paste the `N passed, M failed` line in your PR. Defaults to TCG
-   software emulation, so it runs anywhere — just slowly.
+2. **`bash tests/boot.sh` passes.** It boots a stub-`claude` VM and asserts the things that need a
+   real guest (argv reaches claude, rw vs. overlay file visibility, egress, the encrypted disk). CI
+   runs it under KVM on every PR, next to a plain `nix run . -- --version` of the real package.
+   Run it yourself while you work on the guest, wrapper, or boot path: it defaults to TCG software
+   emulation, so it runs anywhere — just slowly.
 3. **A human `ccvm --shell` pass** (resize, `vim`, `less`, vi-mode) — *if* it touches the terminal
    path. Terminal fidelity is verified by hand, not automated.
 

@@ -45,7 +45,8 @@ before changing the relevant code.
 | `guest/sshd.nix` | Hardened sshd: key-only, no root, single `ForceCommand`. |
 | `modules/home-manager.nix` | `programs.ccvm.*` options → installs the command. |
 | `docs/` | The mdBook site (`book.toml`, `src/`). Built by `packages.docs`, gated by `checks.docs` (fails on dead internal links). |
-| `tests/` | `host.sh` (CI host-side guarantees via the `CCVM_DRYRUN` hook), `boot.sh`+`stub-claude.sh`+`boot.nix` (local full-boot smoke test), `clipboard.sh`, `egress.sh`, `default.nix` (wires the checks into `nix flake check`). |
+| `tests/` | `host.sh` (CI host-side guarantees via the `CCVM_DRYRUN` hook), `boot.sh`+`stub-claude.sh`+`boot.nix` (full-boot smoke test; CI runs it under KVM), `update.sh` (the updater against GitHub), `workflow.py` (the update workflow's scripts against a stand-in for GitHub), `clipboard.sh`, `egress.sh`, `default.nix` (wires the checks into `nix flake check`). |
+| `update.sh`, `.github/*.sh` | The automatic updates of `flake.lock`: `update.yml` runs them, and nothing lands without passing `check.yml`. — `docs/src/developing/updates.md` |
 
 ## Security invariants — MUST NOT regress (CHECKLIST)
 
@@ -102,8 +103,8 @@ is the hardening knob). — full detail: `docs/src/security/threat-model.md`.
   and hand over the full commit message (with the trailer below) as a copy-pasteable block, without
   stopping to ask per item. If a commit was already made, `git reset --soft` it. Surface anything
   only verifiable on a Nix+KVM box so it gets checked before being claimed done. `./ci.sh` runs the
-  exact `flake-check.yml` steps locally (it reads their `run:` scripts straight from the workflow) —
-  the fastest way to reproduce CI before handing over a commit.
+  exact steps of every `check.yml` job locally, the boot test included, so it needs KVM (it reads their `run:`
+  scripts straight from the workflow) — the way to reproduce CI before handing over a commit.
 - **Definition of done for a behaviour change:** `nix flake check` green **and** a stub-package boot
   test asserting the new behaviour under `tcg`/`q35` — plus a human `--shell` pass if it touches the
   TTY. Full loop + the fast stub-`claude` pattern: `docs/src/developing/build-test-debug.md`.

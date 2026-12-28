@@ -51,9 +51,13 @@ native-terminal fidelity, reproducible end-to-end from this flake.
 - **mdBook documentation site** (deployed to GitHub Pages), with internal-link checking gated in
   CI.
 - **CI** — `nix flake check` (guest image, wrapper shellcheck, host secret-hygiene tests,
-  clipboard, egress, formatting, docs link-check) on every push/PR, plus a weekly
-  `nix flake update` PR. The same check also runs against `nixos-unstable` on every push/PR and
-  weekly.
+  clipboard, egress, formatting, docs link-check, the update workflow's scripts) on x86_64 and
+  aarch64 Linux, gitleaks, the full-boot test under KVM and a plain `nix run`, on every push/PR.
+  The same flake check also runs against `nixos-unstable` on every push/PR and weekly.
+- **Automatic updates** — `flake.lock` updates itself and lands only after every check passes:
+  the `latest` branch gets each claude-code change from llm-agents.nix as soon as it's packaged,
+  and `main` gets it after 72 hours on llm-agents.nix's `main`, skipping one that was replaced
+  within 6 hours. nixpkgs follows `nixos-26.11` weekly.
 
 ### Security
 

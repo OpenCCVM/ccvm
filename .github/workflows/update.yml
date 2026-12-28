@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Jaxxen
+
+name: update
+on:
+  schedule:
+    - cron: '17 * * * *' # every hour, away from GitHub's busiest times
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        options: [latest, llm-agents, nixpkgs]
+permissions: {}
+env: # every job runs the scripts of the commit on main that started this run
+  BASE: ${{ github.sha }}
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      target: ${{ steps.look.outputs.target }}
+      version: ${{ steps.look.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: look for an update
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          WANTED: ${{ inputs.target }}
+        run: ./.github/look.sh
+  update: # reads what others publish, so it can't write anything
+    name: update ${{ needs.look.outputs.target }} to ${{ needs.look.outputs.version }}
+    needs: look
+    if: needs.look.outputs.target != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      title: ${{ steps.update.outputs.title }}
+      body: ${{ steps.update.outputs.body }}
+      files: ${{ steps.update.outputs.files }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: update
+        id: update
+        env:
+          TARGET: ${{ needs.look.outputs.target }}
+          VERSION: ${{ needs.look.outputs.version }}
+        run: ./update.sh "$TARGET" "$VERSION"
+  propose:
+    needs: [look, update]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      number: ${{ steps.propose.outputs.number }}
+      sha: ${{ steps.propose.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: open, update or close the pull request
+        id: propose
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TARGET: ${{ needs.look.outputs.target }}
+          TITLE: ${{ needs.update.outputs.title }}
+          BODY: ${{ needs.update.outputs.body }}
+          FILES: ${{ needs.update.outputs.files }}
+        run: ./.github/propose.sh
+  check:
+    needs: propose
+    if: needs.propose.outputs.number != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/check.yml # zizmor: ignore[self-repository] actionlint rejects the new syntax
+    with:
+      ref: ${{ needs.propose.outputs.sha }}
+  land:
+    needs: [look, propose, check]
+    if: ${{ !cancelled() && needs.propose.outputs.number != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: land on latest or main if every check passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TARGET: ${{ needs.look.outputs.target }}
+          RESULT: ${{ needs.check.result }}
+          SHA: ${{ needs.propose.outputs.sha }}
+          PR: ${{ needs.propose.outputs.number }}
+        run: ./.github/land.sh

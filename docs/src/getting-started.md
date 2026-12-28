@@ -34,6 +34,10 @@ nix run github:openccvm/ccvm
 > The first run builds the VM image, so it takes a few minutes; after that it's cached and starts
 > quickly.
 
+`main` takes a new claude-code three days after it's packaged, once nobody has found a problem with
+it. For the newest one as soon as it passes ccvm's checks, use the `latest` branch instead, here and
+in a flake input: `github:openccvm/ccvm/latest`. See [Automatic updates](developing/updates.md).
+
 ## Run it once installed
 
 Once installed (see below), run it in any project directory, exactly like `claude`:
@@ -86,7 +90,7 @@ In `yourConfigRepo/flake.nix` (replace every `yourUsername`):
 ```nix
 {
   inputs = {
-    nixpkgs.url = "nixpkgs/nixos-26.05";
+    nixpkgs.url = "nixpkgs/nixos-26.11";
     ccvm = {
       url = "github:openccvm/ccvm";
       inputs = {
@@ -154,7 +158,7 @@ In `yourConfigRepo/yourUsername/home.nix` (replace every `yourUsername` again):
 }:
 {
   home = {
-    stateVersion = "26.05";
+    stateVersion = "26.11";
     username = "yourUsername";
     homeDirectory = "/home/yourUsername";
   };

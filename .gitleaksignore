@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Jaxxen
+
+# A QEMU mount tag, ccvm-creds, that the generic API key rule takes for a key
+a052e01f5115080da68e59abd0e613214534d6d2:wrapper/ccvm.sh:generic-api-key:206

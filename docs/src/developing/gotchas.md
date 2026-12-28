@@ -109,7 +109,7 @@ shows up in the test.
 
 ## The guest is built from the consumer's nixpkgs, not just the pinned one {#consumer-nixpkgs}
 
-The `nixos-26.05` lock only governs standalone `nix run`. The home-manager module hands the
+The `nixos-26.11` lock only governs standalone `nix run`. The home-manager module hands the
 consumer's own `pkgs` to `lib/mkccvm.nix`, so `guest/` must also evaluate on newer nixpkgs,
 including `nixos-unstable`. The supported floor is 26.05.
 
@@ -118,9 +118,9 @@ Example: NixOS 26.11 removed the scripted initrd, and *any* definition of
 removed-option assertion. The guest relies on the systemd initrd, which 26.05 already enables by
 default, so leave that option undefined.
 
-CI checks both: `flake-check.yml` against the pinned lock, and `flake-check-unstable.yml` against
+CI checks both: `check.yml` against the pinned lock, and `flake-check-unstable.yml` against
 `nixos-unstable` on every PR and weekly. To reproduce the unstable check locally without touching
-`flake.lock` (`nix flake update nixpkgs` would only move within 26.05):
+`flake.lock` (`nix flake update nixpkgs` would only move within 26.11):
 
 ```bash
 nix flake check --override-input nixpkgs github:nixos/nixpkgs/nixos-unstable
